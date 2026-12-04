@@ -1,0 +1,62 @@
+{
+    "manifest_version": 3,
+    "name": "ECNU Online",
+    "version": "0.1.1",
+    "description": "Keep ECNUers Always Online",
+
+    "icons": {
+        "16": "icons/icon16.png",
+        "32": "icons/icon32.png",
+        "48": "icons/icon48.png",
+        "128": "icons/icon128.png"
+    },
+
+    "permissions": ["cookies", "storage", "alarms", "webRequest"],
+
+    "host_permissions": [
+        "https://sso.ecnu.edu.cn/*",
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+    ],
+
+    "optional_host_permissions": ["https://*/*", "http://*/*"],
+
+    "background": {
+        "service_worker": "background.js",
+        "scripts": ["background.js"]
+    },
+
+    "content_scripts": [
+        {
+            "matches": ["https://sso.ecnu.edu.cn/login*"],
+            "js": ["login-guard.js"],
+            "run_at": "document_start",
+            "all_frames": false
+        }
+    ],
+
+    "action": {
+        "default_title": "ECNU Online",
+        "default_popup": "popup.html",
+        "default_icon": {
+            "16": "icons/icon16.png",
+            "32": "icons/icon32.png",
+            "48": "icons/icon48.png"
+        }
+    },
+
+    "options_ui": {
+        "page": "options.html",
+        "open_in_tab": true
+    },
+
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "ecnu-online@hacinsl",
+            "strict_min_version": "128.0",
+            "data_collection_permissions": {
+                "required": ["authenticationInfo"]
+            }
+        }
+    }
+}

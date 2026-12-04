@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>ECNU Online - 设置</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { max-width: 620px; margin: 40px auto; padding: 0 20px;
+           font: 14px/1.7 system-ui, "Microsoft YaHei", sans-serif; }
+    h1 { font-size: 18px; }
+    label { display: block; margin-top: 18px; font-weight: 600; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; margin-top: 6px;
+                    font: inherit; border-radius: 6px; border: 1px solid rgba(128,128,128,.5);
+                    background: transparent; color: inherit; }
+    textarea { min-height: 120px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+    .modes { display: flex; gap: 18px; margin-top: 12px; font-size: 13px; }
+    .modes label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; cursor: pointer; }
+    .modes input { width: auto; margin: 0; }
+    .hint { font-size: 12px; opacity: .65; margin-top: 4px; }
+    .btns { margin-top: 24px; display: flex; gap: 10px; }
+    button { padding: 8px 18px; font: inherit; cursor: pointer; border-radius: 6px;
+             border: 1px solid rgba(128,128,128,.5); background: transparent; }
+    button.primary { background: #2b6cb0; border-color: #2b6cb0; color: #fff; }
+    button:hover { filter: brightness(1.1); }
+    #status { margin-top: 18px; font-size: 13px; }
+    /* 没有内容时不占位（不显示空白行/间距） */
+    #status-server:empty, #status-uuid:empty, #regStatus:empty { display: none; margin: 0; }
+    .ok { color: #0a7d32; }
+    .bad { color: #c0392b; }
+    .warn { color: #b7791f; }
+    fieldset { border: 1px solid rgba(128,128,128,.3); border-radius: 8px; padding: 12px 16px; margin-top: 26px; }
+    legend { font-size: 12px; opacity: .7; padding: 0 6px; }
+    code { font-family: Consolas, ui-monospace, monospace; background: rgba(128,128,128,.18); padding: 1px 5px; border-radius: 4px; }
+
+    /* Passkey 一次性回显弹窗 */
+    .modal { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+             padding: 20px; background: rgba(0,0,0,.5); }
+    .modal[hidden] { display: none; }
+    .modal-card { width: 100%; max-width: 520px; box-sizing: border-box; padding: 20px 22px;
+                  border-radius: 10px; border: 1px solid rgba(128,128,128,.4);
+                  background: Canvas; color: CanvasText; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+    .modal-card h2 { font-size: 16px; margin: 0 0 8px; }
+    .modal-card textarea { min-height: 180px; }
+</style>
+</head>
+<body>
+    <h1>ECNU Online 设置</h1>
+
+    <fieldset>
+        <legend>基础设置</legend>
+        <label for="server">API Base</label>
+        <input id="server" placeholder="https://ecnusso.hacinsl.top" spellcheck="false">
+        <div class="hint">API服务端地址。<b>请务必仅使用信任的服务器。</b></div>
+        <div class="btns">
+                <button id="save-server" class="primary">保存</button>
+        </div>
+
+        <div id="status-server"></div>
+    </fieldset>
+
+    <fieldset>
+        <legend>登录设置</legend>
+        <label for="uuid">UUID</label>
+        <input id="uuid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellcheck="false">
+        <div class="hint">由下方注册获得，可多设备共享。<b>UUID等价于登录凭证，请勿外泄。</b></div>
+
+        <div class="btns">
+                <button id="save-uuid" class="primary">保存</button>
+                <button id="test">测试</button>
+        </div>
+
+        <div id="status-uuid"></div>
+    </fieldset>
+
+    <fieldset>
+        <legend>注册 UUID</legend>
+
+        <div class="modes">
+            <label><input type="radio" name="regmode" value="account" checked> 账号密码</label>
+            <label><input type="radio" name="regmode" value="passkey"> Passkey JSON</label>
+        </div>
+
+        <div id="mode-account">
+            <label for="reg-user">统一身份认证账号</label>
+            <input id="reg-user" autocomplete="username" spellcheck="false" placeholder="学号 / 工号">
+
+            <label for="reg-pass">密码</label>
+            <input id="reg-pass" type="password" autocomplete="current-password">
+            <div class="hint">密码只用于本次请求，不会写入任何存储。注册时服务端会用它进行一次 CAS 认证并生成 Passkey。</div>
+            <div class="hint">⚠ 同一个账号同一时间仅允许<b>一个</b>有效 Passkey。</div>
+            <div class="hint">⚠ 同一个账号重复注册会<b>轮换</b>原有 Passkey。</div>
+        </div>
+
+        <div id="mode-passkey" hidden>
+            <label for="reg-passkey">Passkey JSON</label>
+            <textarea id="reg-passkey" spellcheck="false" placeholder='{"Username":"...","DeviceName":"...","CredentialId":"...","PrivateKeyPem":"..."}'></textarea>
+            <div class="hint">直接粘贴 KeyStore 的完整 JSON（含 <code>PrivateKeyPem</code>）。</div>
+            <div class="hint">⚠ 同一个账号重复注册会<b>轮换</b>原有 Passkey。</div>
+        </div>
+
+        <div class="btns">
+            <button id="register" class="primary">注册</button>
+        </div>
+        <div id="regStatus"></div>
+
+    </fieldset>
+
+    <div id="passkey-modal" class="modal" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="passkey-modal-title">
+            <h2 id="passkey-modal-title">Passkey 已生成（仅显示这一次）</h2>
+            <div class="hint">
+                接口返回的 Passkey JSON（含 <code>PrivateKeyPem</code> 私钥）。
+                ⚠ 一次性显示，请<b>立即复制并妥善保存</b>。
+            </div>
+            <textarea id="passkey-json" readonly spellcheck="false"></textarea>
+            <div class="btns">
+                <button id="passkey-copy" class="primary">复制 JSON</button>
+                <button id="passkey-close">我已保存，关闭</button>
+            </div>
+            <div id="passkey-copy-status" class="hint"></div>
+        </div>
+    </div>
+
+    <script src="options.js"></script>
+</body>
+</html>
