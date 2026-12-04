@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>隐私政策 · ECNU Online</title>
+<style>
+  :root {
+    --bg: #fbfbfa;
+    --fg: #1d1d1f;
+    --muted: #6b6b70;
+    --line: #e5e4e0;
+    --accent: #8a2f2f;
+    --code-bg: #f1f0ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17171a;
+      --fg: #e9e9ec;
+      --muted: #9a9aa2;
+      --line: #2c2c31;
+      --accent: #d98a8a;
+      --code-bg: #232327;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    text-rendering: optimizeLegibility;
+  }
+  main {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 4rem 1.5rem 6rem;
+  }
+  header { margin-bottom: 3rem; }
+  .kicker {
+    font-size: .78rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 .9rem;
+  }
+  h1 {
+    font-size: clamp(1.7rem, 4vw, 2.3rem);
+    line-height: 1.3;
+    margin: 0 0 1rem;
+    letter-spacing: -.01em;
+  }
+  .lede { color: var(--muted); margin: 0; max-width: 34rem; }
+  h2 {
+    font-size: 1.05rem;
+    margin: 3rem 0 .9rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+    letter-spacing: .01em;
+  }
+  h2:first-of-type { border-top: 0; padding-top: 0; }
+  p, li { margin: .7rem 0; }
+  ul { padding-left: 1.2rem; }
+  li { padding-left: .2rem; }
+  code {
+    font: .88em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--code-bg);
+    padding: .12em .38em;
+    border-radius: 3px;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; font-size: .94rem; }
+  th, td { text-align: left; padding: .6rem .5rem .6rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
+  .note {
+    border-left: 2px solid var(--accent);
+    padding: .2rem 0 .2rem 1rem;
+    color: var(--muted);
+    margin: 1.6rem 0;
+  }
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .86rem;
+  }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="kicker">ECNU Online</p>
+    <h1>隐私政策</h1>
+    <p class="lede">本页说明 ECNU Online 浏览器扩展处理哪些数据、为什么处理，以及这些数据会去往哪里。最后更新于 2026 年 12 月 4 日。</p>
+  </header>
+
+  <h2>一、这个扩展做什么</h2>
+  <p>ECNU Online 只有一个功能：让华东师范大学统一身份认证站点 <code>sso.ecnu.edu.cn</code> 的登录状态长期保持有效，减少反复登录。</p>
+  <p>实现方式很直接：扩展读取该站点保存的登录凭据 Cookie <code>SOURCEID_TGC</code>，连同你在设置页填写的 API 服务端地址和 UUID 一起请求服务端校验；服务端返回新凭据时，扩展按原有属性把新值写回同一个 Cookie。除此之外，扩展不修改任何页面的显示内容，不对其他站点执行任何操作。</p>
+
+  <h2>二、处理哪些数据</h2>
+  <table>
+    <thead>
+      <tr><th>数据</th><th>何时产生</th><th>存放位置</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>登录凭据 Cookie <code>SOURCEID_TGC</code></td>
+        <td>扩展刷新时读取与写回，仅限 <code>sso.ecnu.edu.cn</code></td>
+        <td>浏览器 Cookie 存储</td>
+      </tr>
+      <tr>
+        <td>API 服务端地址、UUID</td>
+        <td>你在设置页填写并保存时</td>
+        <td>浏览器本地存储，只存在你的设备上</td>
+      </tr>
+      <tr>
+        <td>学号 / 工号与密码</td>
+        <td>仅当你主动使用「密钥注册 → 账号密码」并点击注册时，发送给你指定的 API 服务端</td>
+        <td>不写入本地存储，页面关闭即消失</td>
+      </tr>
+      <tr>
+        <td>Passkey 信息（含 <code>Username</code>、<code>DeviceName</code> 等）</td>
+        <td>你粘贴 Passkey JSON 或由服务端注册后回显时</td>
+        <td>仅显示在当前设置页，不写入本地存储</td>
+      </tr>
+      <tr>
+        <td>最近一次刷新结果（是否成功、失败原因、凭据末 6 位）</td>
+        <td>每次刷新后，供弹窗界面显示状态</td>
+        <td>浏览器会话存储，浏览器关闭即清除</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>扩展不收集姓名、地址、电子邮箱、年龄、健康信息、财务信息、个人通信、位置、Web 历史记录、用户活动或网站内容，也不进行任何统计分析、广告投放或用户画像。</p>
+
+  <h2>三、数据去往何处</h2>
+  <p>唯一的数据接收方是<strong>你自己配置的 API 服务端</strong>：可以是你在本机部署的服务，也可以是项目作者维护的公有服务 <code>https://ecnusso.hacinsl.top</code>。扩展作者不会收到上述数据，扩展内置代码中也不含任何第三方统计或追踪服务。</p>
+  <p>我们不会出售用户数据，不会把用户数据传输给第三方，不会用于与扩展单一用途无关的目的，也不会用于判断信用度或贷款用途。</p>
+  <p class="note">如果你使用作者维护的公有服务，凭据会经过该服务器中转并可能在其缓存中保留，用于多设备复用。你可随时在设置页改用自建服务端，从而完全掌控数据流向。</p>
+
+  <h2>四、申请的权限及理由</h2>
+  <table>
+    <thead>
+      <tr><th>权限</th><th>用途</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>cookies</code></td><td>读取与写回 <code>sso.ecnu.edu.cn</code> 下的 <code>SOURCEID_TGC</code>，这是扩展的全部功能所在</td></tr>
+      <tr><td><code>storage</code></td><td>在本地保存 API 地址与 UUID；在会话存储中保存最近一次刷新结果</td></tr>
+      <tr><td><code>alarms</code></td><td>每 60 分钟唤醒一次后台逻辑，使登录态在浏览器长时间闲置后仍能续期</td></tr>
+      <tr><td><code>webRequest</code></td><td>只读判断 <code>https://sso.ecnu.edu.cn/login*</code> 的响应头，识别凭据失效；不拦截、不修改请求</td></tr>
+      <tr><td>主机权限 <code>sso.ecnu.edu.cn</code></td><td>扩展唯一服务的站点</td></tr>
+      <tr><td>主机权限 <code>127.0.0.1</code> / <code>localhost</code></td><td>支持把 API 服务端部署在本机</td></tr>
+    </tbody>
+  </table>
+  <p><code>https://*/*</code> 与 <code>http://*/*</code> 为可选权限，安装时不授予。只有当你把 API 地址改为其他主机并点击保存时，浏览器才会单独询问你是否授予该主机权限，你可以拒绝。</p>
+  <p>扩展不使用远程代码，全部逻辑随安装包一同发布，不加载外部脚本，也不通过 <code>eval()</code> 执行字符串。</p>
+
+  <h2>五、保存期限与删除方式</h2>
+  <p>本地存储的 API 地址与 UUID 会一直保留，直到你自行修改或删除。会话存储中的刷新状态在浏览器关闭时自动清除。Cookie 的保存期限由 <code>sso.ecnu.edu.cn</code> 决定，扩展写回时沿用其原有过期时间。</p>
+  <p>要删除全部本地数据，可在浏览器的扩展管理页移除 ECNU Online；移除后扩展保存的本地存储与会话存储数据随之删除。Cookie 请在该站点的浏览器设置中单独清除。</p>
+
+  <h2>六、安全说明</h2>
+  <p>UUID 相当于访问凭据的钥匙，保存在你的浏览器中，其安全性由你自行负责，请勿分享。凭据在你与 API 服务端之间传输，除服务端运营方基于名誉的基本承诺外，扩展作者不对任何第三方服务端的账号安全性作额外保证。你可以随时改用自建服务端以获得完全的可见性与控制权。</p>
+
+  <h2>七、未成年人</h2>
+  <p>扩展面向在校师生，不针对未成年人单独设计，也不会有意收集未成年人的额外信息。扩展处理的全部数据都限于上文第二节列出的范围。</p>
+
+  <h2>八、政策变更</h2>
+  <p>若扩展的功能或数据处理方式发生变化，本页会同步更新，并修改页首的更新日期。涉及数据范围扩大的变更会在扩展更新说明中提示。</p>
+
+  <h2>九、联系我们</h2>
+  <p>对本政策或数据处理有任何疑问，可通过扩展在浏览器商店详情页提供的支持链接，或在本项目 GitHub 仓库的 Issues 中提出。</p>
+
+  <footer>
+    ECNU Online · 隐私政策 · 2026-12-04<br>
+    本扩展与华东师范大学无隶属或背书关系。
+  </footer>
+</main>
+</body>
+</html>
