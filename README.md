@@ -11,7 +11,9 @@
 
 ## 安装
 
-暂时仅支持通过浏览器的开发人员功能手动加载。
+- Firefox：https://addons.mozilla.org/zh-CN/firefox/addon/ecnu-online/
+- Edge：https://microsoftedge.microsoft.com/addons/detail/ecnu-online/llmcaadelkiomheiiljcphnclmgngflj
+- Chrome：暂无 Chrome Web Store 上架计划。除非有谁赞助开发者注册费。
 
 ## API Base
 
