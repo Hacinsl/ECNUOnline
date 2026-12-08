@@ -17,13 +17,13 @@ const COOKIE_DOMAIN = "sso.ecnu.edu.cn";
 const LOGIN_URL_PATTERN = `${SSO_ORIGIN}/login*`;
 
 const ALARM_NAME = "tgc-refresh";
-const ALARM_PERIOD_MIN = 60; // 定时保活，正式版可以按 TGC 实际寿命调整
+const ALARM_PERIOD_MIN = 60; // 定时保活
 const MIN_INTERVAL_MS = 3 * 1000; // 两次接口调用的最小间隔，多来的请求排队等待而非丢弃
 
 const RETRY_MAX = 2; // 请求失败后最多重试次数（总尝试次数 = 1 + RETRY_MAX）
 const RETRY_BASE_DELAY_MS = 500; // 重试退避基数，实际间隔为基数 * 2^(n-1)
 
-const REGISTER_TIMEOUT_MS = 30000
+
 const LOGIN_TIMEOUT_MS = 5000
 
 const DEFAULTS = {
@@ -214,47 +214,6 @@ async function refreshTgcOnce(source) {
     });
 }
 
-/* ------------------------------ 注册 ------------------------------ */
-
-// 注册 Passkey 的对外接口
-async function callRegister(payload) {
-    const { serverBase } = await getSettings();
-    if (!serverBase) throw new Error("API Base 未填写");
-
-    const resp = await fetch(new URL("/register", serverBase).toString(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        credentials: "omit",
-        cache: "no-store",
-        signal: AbortSignal.timeout(REGISTER_TIMEOUT_MS),
-    });
-
-    const body = await resp.json().catch(() => null);
-    if (!body) throw new Error(`HTTP ${resp.status}，响应不是 JSON`);
-    if (!resp.ok || !body.ok) {
-        throw new Error(typeof body.msg === "string" ? body.msg : `HTTP ${resp.status}`);
-    }
-
-    const uuid = body.msg?.uuid;
-    if (!uuid) throw new Error("响应里没有 uuid");
-
-    const pk = body.msg?.passkey || {};
-    const info = {
-        uuid,
-        username: pk.Username || "",
-        deviceName: pk.DeviceName || "",
-        signCount: pk.SignCount ?? null,
-    };
-
-    // 把服务端返回的 Passkey 加入响应
-    if (payload.type === "account" && Object.keys(pk).length) {
-        info.passkeyJson = JSON.stringify(pk, null, 2);
-    }
-
-    return info;
-}
-
 /* ------------------------- 登录页灰幕守卫 ------------------------- */
 
 // 向页面脚本推送当前状态，页面脚本主动获取的初始状态不由本部分负责
@@ -425,37 +384,6 @@ ext.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         // 手动触发刷新
         if (msg?.type === "refresh") {
             sendResponse(await ensureTgc("manual", { force: true }));
-            return;
-        }
-
-        // 触发注册
-        if (msg?.type === "register") {
-            try {
-                let info;
-                if (msg.mode === "account") {
-                    const username = String(msg.username || "").trim();
-                    const password = String(msg.password || "");
-                    if (!username || !password) throw new Error("用户名和密码不能为空");
-                    info = await callRegister({ type: "account", account: { username, password } });
-                } else if (msg.mode === "passkey") {
-                    let passkey;
-                    try {
-                        passkey = JSON.parse(String(msg.passkeyJson || ""));
-                    } catch {
-                        throw new Error("Passkey JSON 解析失败");
-                    }
-                    if (!passkey?.Username) throw new Error("Passkey JSON 里缺少 Username 字段");
-                    info = await callRegister({ type: "passkey", passkey });
-                } else {
-                    throw new Error("未知的注册方式");
-                }
-
-                // 存储 UUID
-                await ext.storage.local.set({ uuid: info.uuid });
-                sendResponse({ ok: true, ...info });
-            } catch (err) {
-                sendResponse({ ok: false, message: err.message });
-            }
             return;
         }
 

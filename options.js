@@ -131,6 +131,63 @@ $("passkey-close").addEventListener("click", hidePasskeyModal);
 
 /* ------------------------------- 注册 ------------------------------- */
 
+// 注册请求放在本页面发起，与登录逻辑分开：登录流程较短且有重试机制，注册是一次性操作
+
+const REGISTER_TIMEOUT_MS = 60000;
+
+const isAbortError = (err) => err?.name === "TimeoutError" || err?.name === "AbortError";
+
+// 请求 POST /register，成功返回 { uuid, username, deviceName, signCount, passkeyJson }
+async function callRegister(base, payload) {
+    let resp;
+    try {
+        resp = await fetch(new URL("/register", base).toString(), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            credentials: "omit",
+            cache: "no-store",
+            signal: AbortSignal.timeout(REGISTER_TIMEOUT_MS),
+        });
+    } catch (err) {
+        if (isAbortError(err)) throw new Error(`请求超时（${REGISTER_TIMEOUT_MS / 1000} 秒）`);
+        throw new Error(`网络请求失败：${err.message}`);
+    }
+
+    let text;
+    try {
+        text = await resp.text();
+    } catch (err) {
+        if (isAbortError(err)) throw new Error(`读取响应超时（${REGISTER_TIMEOUT_MS / 1000} 秒）`);
+        throw new Error(`读取响应失败：${err.message}`);
+    }
+
+    let body = null;
+    try {
+        body = JSON.parse(text);
+    } catch {
+        /* 下面统一报错 */
+    }
+    if (!body || typeof body !== "object") throw new Error(`HTTP ${resp.status}，响应不是 JSON`);
+
+    if (!resp.ok || !body.ok) {
+        throw new Error(typeof body.msg === "string" ? body.msg : `HTTP ${resp.status}`);
+    }
+
+    const uuid = body.msg?.uuid;
+    if (!uuid) throw new Error("响应里没有 uuid");
+
+    const pk = body.msg?.passkey || {};
+    return {
+        uuid,
+        username: pk.Username || "",
+        deviceName: pk.DeviceName || "",
+        signCount: pk.SignCount ?? null,
+        // 账号密码注册：把服务端新生成的 Passkey 完整回显一次，供用户保存
+        passkeyJson: payload.type === "account" && Object.keys(pk).length ? JSON.stringify(pk, null, 2) : "",
+    };
+}
+
 function currentMode() {
     return document.querySelector('input[name="regmode"]:checked').value;
 }
@@ -162,51 +219,65 @@ $("register").addEventListener("click", async () => {
     }
 
     const mode = currentMode();
-    const msg = { type: "register", mode };
+    let username = "";
+    let payload;
 
     if (mode === "account") {
-        msg.username = $("reg-user").value.trim();
-        msg.password = $("reg-pass").value;
-        if (!msg.username || !msg.password) {
+        username = $("reg-user").value.trim();
+        const password = $("reg-pass").value;
+        if (!username || !password) {
             setStatus("regStatus", "请填写账号和密码", "bad");
             return;
         }
+        payload = { type: "account", account: { username, password } };
     } else {
-        msg.passkeyJson = $("reg-passkey").value.trim();
-        if (!msg.passkeyJson) {
+        const raw = $("reg-passkey").value.trim();
+        if (!raw) {
             setStatus("regStatus", "请粘贴 Passkey JSON", "bad");
             return;
         }
+        let passkey;
+        try {
+            passkey = JSON.parse(raw);
+        } catch {
+            setStatus("regStatus", "Passkey JSON 解析失败", "bad");
+            return;
+        }
+        if (!passkey?.Username) {
+            setStatus("regStatus", "Passkey JSON 里缺少 Username 字段", "bad");
+            return;
+        }
+        payload = { type: "passkey", passkey };
     }
 
-    setStatus("regStatus", "注册中，可能需要几十秒…", "warn");
+    setStatus("regStatus", "注册中，可能需要几十秒，请勿关闭本页…", "warn");
 
-    // 与 background.js 通信，获取到 UUID 后直接持久存储
-    const res = await ext.runtime.sendMessage(msg);
-
-    // 无论成败都立刻清掉页面上的密码
-    $("reg-pass").value = "";
-
-    if (!res?.ok) {
-        setStatus("regStatus", `✗ ${res?.message || "注册失败"}`, "bad");
+    let info;
+    try {
+        info = await callRegister(base, payload);
+    } catch (err) {
+        // 无论成败都立刻清掉页面上的密码
+        $("reg-pass").value = "";
+        setStatus("regStatus", `✗ ${err.message}`, "bad");
         return;
     }
 
+    $("reg-pass").value = "";
+    await ext.storage.local.set({ uuid: info.uuid });
+
     // 将 UUID 填入对应输入框
-    $("uuid").value = res.uuid;
+    $("uuid").value = info.uuid;
     // 清除 UUID 的旧状态
     setStatus("status-uuid", "");
 
     setStatus(
         "regStatus",
-        `✓ 注册成功：${res.username || "未知用户"}，UUID ${res.uuid}`,
+        `✓ 注册成功：${info.username || "未知用户"}，UUID ${info.uuid}`,
         "ok"
     );
 
-
-    // 账号密码注册：把服务端新生成的 Passkey 完整回显一次，供用户保存
-    if (mode === "account" && res.passkeyJson) {
-        showPasskeyModal(res.passkeyJson);
+    if (mode === "account" && info.passkeyJson) {
+        showPasskeyModal(info.passkeyJson);
     }
 });
 
